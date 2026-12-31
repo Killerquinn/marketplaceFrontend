@@ -8,3 +8,4 @@ playwright-report
 Dockerfile
 .dockerignore
 *.md
+vercel.json

@@ -58,4 +58,9 @@ The first time, also run `npx playwright install chromium`.
 
 ## Deploy
 
-`Dockerfile` and `nginx.conf` do this for Docker. On another host: it must send `/api/*` to the backend, so the cookie stays on one domain, and answer every other path with `index.html`.
+On Vercel: import this repository and keep the suggested settings. [vercel.json](vercel.json) sends `/api/*` to the backend on Render, so the cookie stays on one domain, and answers every other path with `index.html`.
+
+- If Render gave the backend another address than `abene-api.onrender.com`, change it in `vercel.json`.
+- Set `APP_OPTIONS_FRONTEND_URL` in Render to the address of the site, because login links start with it.
+
+`Dockerfile` and `nginx.conf` do the same for Docker.

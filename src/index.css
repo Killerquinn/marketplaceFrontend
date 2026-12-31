@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+@import '@fontsource/metropolis/400.css';
+@import '@fontsource/metropolis/600.css';
+@import '@fontsource/metropolis/700.css';
+@import '@fontsource/metropolis/800.css';
+
+/* Colors measured from the Eneba screenshots. */
+@theme {
+  --font-sans: 'Metropolis', system-ui, sans-serif;
+
+  --color-page: #40169c;
+  --color-section: #2d106c;
+  --color-nav: #311377;
+  --color-panel: #36137b;
+  --color-raised: #5325bd;
+  --color-deep: #1d0946;
+  --color-field: #2a1164;
+
+  --color-accent: #e5c21a;
+  --color-accent-hover: #f5d53a;
+  --color-step: #40ba97;
+  --color-region: #3fd0a8;
+  --color-discount: #8be02f;
+  --color-danger: #ff8f9c;
+  --color-muted: #c3b6e6;
+}
+
+@layer base {
+  body {
+    @apply bg-page font-sans text-sm text-white antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-bold;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

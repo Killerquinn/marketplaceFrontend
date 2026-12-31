@@ -1,0 +1,34 @@
+import { Outlet, ScrollRestoration, createBrowserRouter } from 'react-router'
+import { useMergeGuestCart } from './api/cart'
+import { Toaster } from './components/Toaster'
+import { Message } from './components/ui'
+import { NotFoundPage } from './pages/NotFoundPage'
+
+function Root() {
+  useMergeGuestCart()
+  return (
+    <>
+      <Outlet />
+      <Toaster />
+      <ScrollRestoration />
+    </>
+  )
+}
+
+function Crash() {
+  return (
+    <Message title="Something went wrong" text="Please reload the page.">
+      <a href="/" className="font-bold text-accent underline">
+        Go to the homepage
+      </a>
+    </Message>
+  )
+}
+
+export const router = createBrowserRouter([
+  {
+    element: <Root />,
+    errorElement: <Crash />,
+    children: [{ path: '*', element: <NotFoundPage /> }],
+  },
+])

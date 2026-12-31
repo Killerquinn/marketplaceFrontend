@@ -4,6 +4,7 @@ import { Toaster } from './components/Toaster'
 import { Message } from './components/ui'
 import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
+import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { MagicPage } from './pages/MagicPage'
 import { NotFoundPage } from './pages/NotFoundPage'
@@ -38,6 +39,7 @@ export const router = createBrowserRouter([
     element: <Root />,
     errorElement: <Crash />,
     children: [
+      { path: '/', element: <HomePage /> },
       { path: '/store', element: <StorePage /> },
       { path: '/product/:slug', element: <ProductPage /> },
       { path: '/cart', element: <CartPage /> },

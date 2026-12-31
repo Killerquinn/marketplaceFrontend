@@ -42,6 +42,7 @@ The first time, also run `npx playwright install chromium`.
 - **Paying on the order page.** Placing an order empties the cart, so a refresh at checkout would lose the order. `/orders/:id` has the timer and the pay button, and later the keys.
 - **Declined payment.** The backend doesn't restore the cart, so the order's items are merged back into it.
 - **Homepage.** It shows the blocks the API sends, in that order. A missing block leaves no gap. If there are none, it links to the store, and a failed request can be tried again.
+- **Banners.** The first one starts open, the others are folded. Hovering or focusing one opens it, and it stays open. Without a mouse, the first tap opens a banner and the second follows its link. The API's `size` isn't used, because every banner can be open.
 - **Store URL.** It uses the API's own parameters, with prices in cents, so banner links work and every view can be shared. "Load more" fits the API's cursors, which have no page numbers.
 
 ## Limits of the API

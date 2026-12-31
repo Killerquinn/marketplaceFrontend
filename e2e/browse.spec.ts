@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { addToCart } from './helpers'
 
 test('filters live in the URL', async ({ page }) => {
@@ -68,23 +68,74 @@ test('hovering a card shows its two buttons', async ({ page }) => {
   await expect(page.getByTestId('offer').first()).toBeInViewport()
 })
 
-test('banners link into the shop and to other sites', async ({ page }) => {
-  await page.goto('/')
-  const banners = page.getByRole('region', { name: 'Promotions' })
-  const promo = banners.getByRole('link', { name: 'New promocodes!' })
-  await expect(promo).toHaveAttribute('href', 'https://github.com/killerquinn')
-  await expect(promo).toHaveAttribute('target', '_blank')
-  await expect(banners.getByRole('link')).toHaveCount(4)
-  for (const width of [360, 768, 1024, 1280]) {
-    await page.setViewportSize({ width, height: 800 })
-    const fits = (title: Element) => title.scrollWidth <= title.clientWidth
-    for (const title of await banners.locator('a > span > span').all()) {
-      expect(await title.evaluate(fits), `${await title.textContent()} at ${width}px`).toBe(true)
+test.describe('banners', () => {
+  const box = (page: Page) => page.getByRole('region', { name: 'Promotions' })
+  const sizes = (page: Page, side: 'width' | 'height') =>
+    box(page).getByRole('link').evaluateAll((links, key) => links.map((link) => Math.round(link.getBoundingClientRect()[key])), side)
+  /** The index of the open banner, or -1 while something still moves. */
+  const openIndex = async (page: Page, side: 'width' | 'height' = 'width') => {
+    const all = await sizes(page, side)
+    const folded = Math.min(...all)
+    const open = all.findIndex((size) => size > folded * 3)
+    return open >= 0 && all.every((size, i) => i === open || Math.abs(size - folded) <= 1) ? open : -1
+  }
+
+  test('open on hover and stay open after the cursor leaves', async ({ page }) => {
+    await page.goto('/')
+    const links = box(page).getByRole('link')
+    await expect(links).toHaveCount(4)
+    await expect.poll(() => openIndex(page)).toBe(0)
+
+    for (const i of [2, 3, 1]) {
+      await links.nth(i).hover()
+      await expect.poll(() => openIndex(page)).toBe(i)
     }
-  }
-  for (const image of await banners.locator('img').all()) {
-    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
-  }
+    await page.getByRole('heading', { name: 'Best sellers' }).hover()
+    await page.waitForTimeout(600)
+    expect(await openIndex(page)).toBe(1)
+
+    await links.nth(2).focus()
+    await page.keyboard.press('Tab')
+    await expect.poll(() => openIndex(page)).toBe(3)
+
+    await links.nth(2).click()
+    await expect(page).toHaveURL('/store?q=cyberpunk')
+  })
+
+  test('have a working picture and a title that fits, open or folded', async ({ page }) => {
+    await page.goto('/')
+    const github = box(page).getByRole('link', { name: 'Find me on GitHub' })
+    await expect(github).toHaveAttribute('href', 'https://github.com/killerquinn')
+    await expect(github).toHaveAttribute('target', '_blank')
+    for (const image of await box(page).locator('img').all()) {
+      await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+    }
+    for (const width of [360, 768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.waitForTimeout(500)
+      const cut = await box(page).locator('a > span > span').evaluateAll((titles) =>
+        titles
+          .filter((title) => title.scrollWidth > title.clientWidth || title.scrollHeight > title.closest('a')!.clientHeight)
+          .map((title) => title.textContent),
+      )
+      expect(cut, `at ${width}px`).toEqual([])
+    }
+  })
+
+  test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })
+
+    test('the first tap opens and the second one follows the link', async ({ page }) => {
+      await page.goto('/')
+      const cyberpunk = box(page).getByRole('link', { name: 'Cyberpunk 2077' })
+      await expect.poll(() => openIndex(page, 'height')).toBe(0)
+      await cyberpunk.tap()
+      await expect.poll(() => openIndex(page, 'height')).toBe(2)
+      await expect(page).toHaveURL('/')
+      await cyberpunk.tap()
+      await expect(page).toHaveURL('/store?q=cyberpunk')
+    })
+  })
 })
 
 test('nothing is wider than a phone', async ({ page }) => {

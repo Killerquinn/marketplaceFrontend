@@ -2,6 +2,7 @@ import { Outlet, ScrollRestoration, createBrowserRouter } from 'react-router'
 import { useMergeGuestCart } from './api/cart'
 import { Toaster } from './components/Toaster'
 import { Message } from './components/ui'
+import { CartPage } from './pages/CartPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProductPage } from './pages/ProductPage'
 import { StorePage } from './pages/StorePage'
@@ -34,6 +35,7 @@ export const router = createBrowserRouter([
     children: [
       { path: '/store', element: <StorePage /> },
       { path: '/product/:slug', element: <ProductPage /> },
+      { path: '/cart', element: <CartPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

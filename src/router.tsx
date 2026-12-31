@@ -3,6 +3,9 @@ import { useMergeGuestCart } from './api/cart'
 import { Toaster } from './components/Toaster'
 import { Message } from './components/ui'
 import { CartPage } from './pages/CartPage'
+import { CheckoutPage } from './pages/CheckoutPage'
+import { LoginPage } from './pages/LoginPage'
+import { MagicPage } from './pages/MagicPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ProductPage } from './pages/ProductPage'
 import { StorePage } from './pages/StorePage'
@@ -36,6 +39,9 @@ export const router = createBrowserRouter([
       { path: '/store', element: <StorePage /> },
       { path: '/product/:slug', element: <ProductPage /> },
       { path: '/cart', element: <CartPage /> },
+      { path: '/checkout', element: <CheckoutPage /> },
+      { path: '/login', element: <LoginPage /> },
+      { path: '/auth/magic', element: <MagicPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

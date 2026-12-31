@@ -2,7 +2,11 @@
 
 React + TypeScript storefront for the Abene key marketplace. It needs the Go backend from `marketplaceBackend`.
 
-## Run
+## Run everything with Docker
+
+Compose is in the backend repository and builds this one too. See its [README](https://github.com/Killerquinn/marketplaceBackend#run-with-docker).
+
+## Run for development
 
 ```bash
 npm install
@@ -53,4 +57,4 @@ The first time, also run `npx playwright install chromium`.
 
 ## Deploy
 
-The host must send `/api/*` to the backend, so the cookie stays on one domain, and answer every other path with `index.html`.
+`Dockerfile` and `nginx.conf` do this for Docker. On another host: it must send `/api/*` to the backend, so the cookie stays on one domain, and answer every other path with `index.html`.

@@ -49,6 +49,44 @@ test('the homepage copes with missing blocks and a failed request', async ({ pag
   await expect(page.getByRole('heading', { name: 'New arrivals' })).toBeVisible()
 })
 
+test('hovering a card shows its two buttons', async ({ page }) => {
+  await page.goto('/store?q=celeste')
+  const card = page.getByTestId('product-card').first()
+  const add = card.getByRole('button', { name: 'Add Celeste to cart' })
+  await expect(add).not.toBeInViewport()
+
+  await card.hover()
+  await expect(add).toBeInViewport({ ratio: 1 })
+  await expect(card.getByText('€4.99')).toBeInViewport({ ratio: 1 })
+  await add.click()
+  await expect(page.getByRole('button', { name: 'Cart, 1 item' })).toBeVisible()
+  await add.click()
+  await expect(page.getByRole('button', { name: 'Cart, 2 items' })).toBeVisible()
+
+  await card.getByRole('link', { name: 'Offers' }).click()
+  await expect(page).toHaveURL('/product/celeste-steam-global#offers')
+  await expect(page.getByTestId('offer').first()).toBeInViewport()
+})
+
+test('banners link into the shop and to other sites', async ({ page }) => {
+  await page.goto('/')
+  const banners = page.getByRole('region', { name: 'Promotions' })
+  const promo = banners.getByRole('link', { name: 'New promocodes!' })
+  await expect(promo).toHaveAttribute('href', 'https://github.com/killerquinn')
+  await expect(promo).toHaveAttribute('target', '_blank')
+  await expect(banners.getByRole('link')).toHaveCount(4)
+  for (const width of [360, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    const fits = (title: Element) => title.scrollWidth <= title.clientWidth
+    for (const title of await banners.locator('a > span > span').all()) {
+      expect(await title.evaluate(fits), `${await title.textContent()} at ${width}px`).toBe(true)
+    }
+  }
+  for (const image of await banners.locator('img').all()) {
+    await expect.poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0)
+  }
+})
+
 test('nothing is wider than a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await addToCart(page, 'the-witcher-3-wild-hunt-goty-steam-europe')

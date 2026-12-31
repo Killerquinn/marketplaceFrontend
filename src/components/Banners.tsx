@@ -7,17 +7,17 @@ export function Banners({ banners }: { banners: Banner[] }) {
   const small = banners.filter((banner) => banner.size === 'small')
 
   return (
-    <section aria-label="Promotions" className="mx-auto flex max-w-7xl flex-col md:h-80 md:flex-row">
+    <section aria-label="Promotions" className="mx-auto flex max-w-7xl flex-col lg:h-80 lg:flex-row">
       {large.map((banner) => (
-        <BannerLink key={banner.id} banner={banner} className="h-52 md:h-full md:flex-7">
-          <span className="text-3xl md:text-5xl">{banner.title}</span>
+        <BannerLink key={banner.id} banner={banner} className="h-52 lg:h-full lg:flex-7">
+          <span className="p-4 text-3xl lg:p-6 lg:text-5xl">{banner.title}</span>
         </BannerLink>
       ))}
       {small.length > 0 && (
-        <div className="flex h-40 md:h-full md:flex-3">
+        <div className="flex h-40 lg:h-full lg:flex-3">
           {small.map((banner) => (
             <BannerLink key={banner.id} banner={banner} className="h-full flex-1">
-              <span className="text-sm md:text-base">{banner.title}</span>
+              <span className="p-3 text-sm lg:text-xs xl:p-4 xl:text-sm">{banner.title}</span>
             </BannerLink>
           ))}
         </div>
@@ -35,7 +35,7 @@ function BannerLink({ banner, className, children }: { banner: Banner; className
         alt=""
         className="absolute inset-0 size-full object-cover object-[65%] transition-transform duration-500 group-hover:scale-105"
       />
-      <span className="absolute inset-0 flex items-end bg-linear-to-t from-deep/90 via-deep/10 p-4 leading-tight font-extrabold md:p-6">
+      <span className="absolute inset-0 flex items-end bg-linear-to-t from-deep/90 via-deep/10 leading-tight font-extrabold">
         {children}
       </span>
     </>
@@ -46,7 +46,7 @@ function BannerLink({ banner, className, children }: { banner: Banner; className
       {content}
     </Link>
   ) : (
-    <a href={banner.link_url} className={style}>
+    <a href={banner.link_url} target="_blank" rel="noopener noreferrer" className={style}>
       {content}
     </a>
   )

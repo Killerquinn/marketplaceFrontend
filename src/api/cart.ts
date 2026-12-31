@@ -1,4 +1,4 @@
-import { useIsMutating, useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQueries, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { MAX_QUANTITY, clearGuestCart, readGuestCart, setGuestItem, useGuestCart, type GuestItem } from '../lib/guestCart'
 import { showToast } from '../lib/toast'
@@ -77,16 +77,40 @@ export function useSetQuantity() {
   const client = useQueryClient()
   return useMutation({
     mutationKey: ['set-quantity'],
-    mutationFn: async ({ item, quantity }: { item: GuestItem; quantity: number }) => {
-      const server = await client.ensureQueryData(serverCartQuery)
-      if (server === null) {
-        setGuestItem(item, quantity)
-        return
+    mutationFn: ({ item, quantity }: { item: GuestItem; quantity: number }) => saveQuantity(client, item, quantity),
+    onError: () => client.invalidateQueries({ queryKey: serverCartQuery.queryKey }),
+  })
+}
+
+async function saveQuantity(client: QueryClient, item: GuestItem, quantity: number) {
+  const server = await client.ensureQueryData(serverCartQuery)
+  if (server === null) {
+    setGuestItem(item, quantity)
+    return
+  }
+  const path = `/cart/items/${item.offer_id}`
+  const cart = quantity > 0 ? await api<Cart>(path, 'PUT', { quantity }) : await api<Cart>(path, 'DELETE')
+  client.setQueryData(serverCartQuery.queryKey, cart)
+}
+
+/** Catalog cards have no offer id, so the product is loaded first. Its first offer is the cheapest. */
+export function useAddCheapestOffer(slug: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const product = await client.fetchQuery(productQuery(slug))
+      const offer = product.offers[0]
+      if (!offer) throw new Error(`${product.title} is out of stock`)
+
+      const items = (await client.ensureQueryData(serverCartQuery))?.items ?? readGuestCart()
+      const inCart = items.find((item) => item.offer_id === offer.offer_id)?.quantity ?? 0
+      if (roomLeft(offer.available_count, inCart) === 0) {
+        throw new Error('You already have every key of the cheapest offer in your cart')
       }
-      const path = `/cart/items/${item.offer_id}`
-      const cart = quantity > 0 ? await api<Cart>(path, 'PUT', { quantity }) : await api<Cart>(path, 'DELETE')
-      client.setQueryData(serverCartQuery.queryKey, cart)
+      await saveQuantity(client, toGuestItem(product, offer), inCart + 1)
+      return product.title
     },
+    onSuccess: (title) => showToast(`${title} is in your cart`),
     onError: () => client.invalidateQueries({ queryKey: serverCartQuery.queryKey }),
   })
 }

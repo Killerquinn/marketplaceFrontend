@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Globe, KeyRound, Monitor, ShoppingCart, Star, Tag, type LucideIcon } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { useEffect } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 import { roomLeft, toGuestItem, useCart, useSetQuantity } from '../api/cart'
 import { isStatus } from '../api/client'
 import { filtersQuery, productQuery } from '../api/queries'
@@ -27,6 +28,11 @@ export function ProductPage() {
 function Details({ product }: { product: Product }) {
   const { data: filters } = useQuery(filtersQuery)
   const typeName = filters?.types.find((type) => type.value === product.type)?.name ?? product.type
+  const { hash } = useLocation()
+  useEffect(() => {
+    // The browser can't do this itself: the offers appear only after loading.
+    if (hash === '#offers') document.getElementById('offers')?.scrollIntoView()
+  }, [hash])
   const best = product.offers[0] // the API sorts them: cheapest first, then by rating
 
   return (
@@ -82,7 +88,7 @@ function Details({ product }: { product: Product }) {
 
         {best && (
           <section aria-labelledby="offers">
-            <h2 id="offers" className="mb-3 text-lg">
+            <h2 id="offers" className="mb-3 scroll-mt-4 text-lg">
               <span className="text-region">{product.offers.length}</span> {product.offers.length === 1 ? 'offer' : 'offers'}
             </h2>
             <ul className="flex flex-col gap-2">

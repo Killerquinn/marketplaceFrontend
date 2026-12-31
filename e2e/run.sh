@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts a temporary Postgres, the Go backend and Vite, then runs the Playwright tests.
+# Starts a temporary Postgres, the Go backend and the built frontend, then runs the Playwright tests.
 # With arguments it runs that command instead: bash e2e/run.sh sleep infinity
 set -euo pipefail
 
@@ -20,7 +20,7 @@ cleanup() {
 trap cleanup EXIT
 
 initdb -D "$tmp/pg" -U postgres -A trust >/dev/null
-pg_ctl -D "$tmp/pg" -o "-p $db_port -k $tmp -c listen_addresses=127.0.0.1" -l "$tmp/pg.log" -w start >/dev/null
+pg_ctl -D "$tmp/pg" -o "-p $db_port -k $tmp -c listen_addresses=127.0.0.1 -c fsync=off" -l "$tmp/pg.log" -w start >/dev/null
 
 export APP_POSTGRES_DSN="postgres://postgres@127.0.0.1:$db_port/postgres?sslmode=disable"
 for file in "$backend"/migrations/*.up.sql; do
@@ -39,11 +39,13 @@ export E2E_API_LOG="$tmp/api.log" E2E_WEB_URL="http://localhost:$web_port" E2E_D
 (cd "$tmp" && ./seed)
 (cd "$tmp" && exec ./api >"$E2E_API_LOG" 2>&1) &
 pids+=($!)
-API_URL="http://localhost:$api_port" node_modules/.bin/vite --port "$web_port" >"$tmp/web.log" 2>&1 &
+# The production build, so a running "npm run dev" isn't disturbed.
+node_modules/.bin/vite build --outDir "$tmp/web" --logLevel warn
+API_URL="http://localhost:$api_port" node_modules/.bin/vite preview --outDir "$tmp/web" --port "$web_port" --strictPort >"$tmp/web.log" 2>&1 &
 pids+=($!)
 
 for url in "http://localhost:$api_port/healthz" "$E2E_WEB_URL"; do
-  curl -s -o /dev/null --retry 40 --retry-delay 1 --retry-connrefused "$url"
+  curl -s -o /dev/null --max-time 3 --retry 15 --retry-delay 1 --retry-connrefused "$url" || { echo "$url did not start"; tail -n 20 "$tmp"/*.log; exit 1; }
 done
 
 if [ $# -gt 0 ]; then "$@"; else node_modules/.bin/playwright test; fi

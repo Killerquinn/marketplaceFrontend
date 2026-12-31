@@ -28,7 +28,8 @@ export function StorePage() {
   const q = params.get('q')
   const products = catalog.data?.pages.flatMap((page) => page.products ?? []) ?? []
   const total = catalog.data?.pages[0]?.total
-  const change = (next: URLSearchParams) => setParams(next, { preventScrollReset: true })
+  // Without flushSync a ticked checkbox flashes back until the URL has changed.
+  const change = (next: URLSearchParams) => setParams(next, { preventScrollReset: true, flushSync: true })
   const chips = activeChips(params, filters)
 
   return (

@@ -33,7 +33,7 @@ function BannerLink({ banner, className, children }: { banner: Banner; className
       <img
         src={banner.image_url}
         alt=""
-        className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
+        className="absolute inset-0 size-full object-cover object-[65%] transition-transform duration-500 group-hover:scale-105"
       />
       <span className="absolute inset-0 flex items-end bg-linear-to-t from-deep/90 via-deep/10 p-4 leading-tight font-extrabold md:p-6">
         {children}

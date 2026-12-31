@@ -3,6 +3,7 @@ import { useMergeGuestCart } from './api/cart'
 import { Toaster } from './components/Toaster'
 import { Message } from './components/ui'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProductPage } from './pages/ProductPage'
 import { StorePage } from './pages/StorePage'
 
 function Root() {
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
     errorElement: <Crash />,
     children: [
       { path: '/store', element: <StorePage /> },
+      { path: '/product/:slug', element: <ProductPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

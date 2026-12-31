@@ -14,7 +14,8 @@ npm run dev        # http://localhost:5173, sends /api to http://localhost:8080
 API_URL=http://localhost:9000 npm run dev   # another backend address
 ```
 
-Locally the backend doesn't send emails: codes and login links are in its log.
+Locally the backend doesn't send emails: codes and login links are in its log, or on the page with `APP_DEMO_MODE=true`.
+The demo box is only for reviewers, not a real auth flow. It appears when the response has `demo_code` or `demo_link`, so there is no setting for it here.
 Use Chrome or Firefox. The session cookie is `Secure`, and Safari refuses such cookies on `http://localhost`.
 
 ## Test

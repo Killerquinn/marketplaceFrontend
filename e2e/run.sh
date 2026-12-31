@@ -9,6 +9,8 @@ tmp=$(mktemp -d)
 db_port=${E2E_DB_PORT:-55433}
 api_port=${E2E_API_PORT:-58081}
 web_port=${E2E_WEB_PORT:-5174}
+demo_api_port=${E2E_DEMO_API_PORT:-58082}
+demo_web_port=${E2E_DEMO_WEB_PORT:-5175}
 pids=()
 
 cleanup() {
@@ -39,12 +41,19 @@ export E2E_API_LOG="$tmp/api.log" E2E_WEB_URL="http://localhost:$web_port" E2E_D
 (cd "$tmp" && ./seed)
 (cd "$tmp" && exec ./api >"$E2E_API_LOG" 2>&1) &
 pids+=($!)
+# The same database, but with demo mode on.
+(cd "$tmp" && APP_DEMO_MODE=true APP_SERVER_PORT=$demo_api_port APP_OPTIONS_FRONTEND_URL="http://localhost:$demo_web_port" exec ./api >"$tmp/demo-api.log" 2>&1) &
+pids+=($!)
+export E2E_DEMO_URL="http://localhost:$demo_web_port" E2E_DEMO_API_LOG="$tmp/demo-api.log"
 # The production build, so a running "npm run dev" isn't disturbed.
+# --bypass-lock: Vite allows one preview per project, but these two only read a temporary folder.
 node_modules/.bin/vite build --outDir "$tmp/web" --logLevel warn
-API_URL="http://localhost:$api_port" node_modules/.bin/vite preview --outDir "$tmp/web" --port "$web_port" --strictPort >"$tmp/web.log" 2>&1 &
+API_URL="http://localhost:$api_port" node_modules/.bin/vite preview --outDir "$tmp/web" --port "$web_port" --strictPort --bypass-lock >"$tmp/web.log" 2>&1 &
+pids+=($!)
+API_URL="http://localhost:$demo_api_port" node_modules/.bin/vite preview --outDir "$tmp/web" --port "$demo_web_port" --strictPort --bypass-lock >"$tmp/demo-web.log" 2>&1 &
 pids+=($!)
 
-for url in "http://localhost:$api_port/healthz" "$E2E_WEB_URL"; do
+for url in "http://localhost:$api_port/healthz" "http://localhost:$demo_api_port/healthz" "$E2E_WEB_URL" "$E2E_DEMO_URL"; do
   curl -s -o /dev/null --max-time 3 --retry 15 --retry-delay 1 --retry-connrefused "$url" || { echo "$url did not start"; tail -n 20 "$tmp"/*.log; exit 1; }
 done
 

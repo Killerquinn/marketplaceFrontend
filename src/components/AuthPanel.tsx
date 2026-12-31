@@ -11,6 +11,12 @@ const field = 'h-12 w-full bg-field px-4 text-base font-semibold outline-offset-
 
 type Mode = 'login' | 'register'
 
+/** The backend adds these fields only in demo mode. null: there was nothing to send. */
+interface SentResponse {
+  demo_code?: string | null
+  demo_link?: string | null
+}
+
 /** Log in with an emailed link, or create an account with an emailed code. The page around it notices the login. */
 export function AuthPanel() {
   const [mode, setMode] = useState<Mode>('login')
@@ -51,10 +57,14 @@ interface FormProps {
 
 function Login({ email, setEmail, onSwitch }: FormProps) {
   const [sentAt, setSentAt] = useState<number | null>(null)
+  const [demoLink, setDemoLink] = useState<string | null>()
   const send = useMutation({
-    mutationFn: () => api('/auth/login', 'POST', { email }),
+    mutationFn: () => api<SentResponse>('/auth/login', 'POST', { email }),
     meta: { silent: true },
-    onSuccess: () => setSentAt(Date.now()),
+    onSuccess: (data) => {
+      setDemoLink(data.demo_link)
+      setSentAt(Date.now())
+    },
   })
 
   // The link opens in another tab, so this one keeps checking for the new session until the link expires.
@@ -64,6 +74,33 @@ function Login({ email, setEmail, onSwitch }: FormProps) {
     refetchIntervalInBackground: true,
   })
 
+  if (sentAt !== null && demoLink !== undefined) {
+    return (
+      <div className="flex flex-col gap-4 leading-relaxed">
+        {demoLink === null ? (
+          <DemoBox title="no login link">
+            <b>{email}</b> has no account yet, or it is blocked. <TextButton onClick={onSwitch}>Create account</TextButton>
+          </DemoBox>
+        ) : (
+          <DemoBox
+            title={
+              <>
+                your login link is{' '}
+                <a className="text-accent underline" href={demoLink} target="_blank" rel="noreferrer">
+                  here
+                </a>
+              </>
+            }
+          >
+            It opens in a new tab, like a link from an email. This page will continue by itself.
+          </DemoBox>
+        )}
+        <Button look="outline" onClick={() => setSentAt(null)}>
+          Use another email
+        </Button>
+      </div>
+    )
+  }
   if (sentAt !== null) {
     return (
       <div className="flex flex-col gap-4 leading-relaxed">
@@ -89,13 +126,17 @@ function Login({ email, setEmail, onSwitch }: FormProps) {
 
 function Register({ email, setEmail, onSwitch }: FormProps) {
   const [codeSent, setCodeSent] = useState(false)
+  const [demoCode, setDemoCode] = useState<string | null>()
   const [code, setCode] = useState('')
   const refreshSession = useRefreshSession()
 
   const send = useMutation({
-    mutationFn: () => api('/auth/register', 'POST', { email }),
+    mutationFn: () => api<SentResponse>('/auth/register', 'POST', { email }),
     meta: { silent: true },
-    onSuccess: () => setCodeSent(true),
+    onSuccess: (data) => {
+      setDemoCode(data.demo_code)
+      setCodeSent(true)
+    },
   })
   const verify = useMutation({
     mutationFn: async () => {
@@ -114,15 +155,34 @@ function Register({ email, setEmail, onSwitch }: FormProps) {
     )
   }
 
+  if (demoCode === null) {
+    return (
+      <div className="flex flex-col gap-4 leading-relaxed">
+        <DemoBox title="no code">
+          <b>{email}</b> already has an account. <TextButton onClick={onSwitch}>Log in</TextButton>
+        </DemoBox>
+        <Button look="outline" onClick={() => setCodeSent(false)}>
+          Use another email
+        </Button>
+      </div>
+    )
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault()
     verify.mutate()
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <p className="leading-relaxed">
-        Enter the 6-digit code we sent to <b>{email}</b>.
-      </p>
+      {demoCode ? (
+        <DemoBox title={<>your code is <span data-testid="demo-code">{demoCode}</span></>}>
+          Type it below to create an account for <b>{email}</b>.
+        </DemoBox>
+      ) : (
+        <p className="leading-relaxed">
+          Enter the 6-digit code we sent to <b>{email}</b>.
+        </p>
+      )}
       <input
         className={`${field} text-center text-xl tracking-[0.4em]`}
         aria-label="Code"
@@ -141,12 +201,16 @@ function Register({ email, setEmail, onSwitch }: FormProps) {
         Create account
       </Button>
       <p className="text-xs leading-relaxed text-muted">
-        No code? You may already have an account. <TextButton onClick={onSwitch}>Log in</TextButton>
-        <br />
+        {!demoCode && (
+          <>
+            No code? You may already have an account. <TextButton onClick={onSwitch}>Log in</TextButton>
+            <br />
+          </>
+        )}
         <TextButton
           onClick={() => {
             verify.reset()
-            send.mutate(undefined, { onSuccess: () => showToast('We sent a new code') })
+            send.mutate(undefined, { onSuccess: (data) => showToast(data.demo_code ? 'You have a new code' : 'We sent a new code') })
           }}
         >
           Send a new code
@@ -187,6 +251,16 @@ function EmailForm({ email, setEmail, action, mutation, children }: {
         {action}
       </Button>
     </form>
+  )
+}
+
+function DemoBox({ title, children }: { title: ReactNode; children: ReactNode }) {
+  return (
+    <div role="status" className="border-2 border-dashed border-accent p-4 leading-relaxed">
+      <p className="text-base font-bold">Demo mode: {title}</p>
+      <p className="mt-1">{children}</p>
+      <p className="mt-2 text-xs text-muted">No email was sent. A real shop would never show this here.</p>
+    </div>
   )
 }
 
